@@ -95,61 +95,36 @@ private _fnc_toShieldSpace = {
 private _start = _rayStart call _fnc_toShieldSpace;
 private _delta = (_rayEnd call _fnc_toShieldSpace) vectorDiff _start;
 
-// The box is much thicker than the plate and can contain the head or the shield hand, so the plate is taken
-// as the box face away from the body: the face opposite the axis on which the torso lies furthest outside the box
-private _torso = (_unit worldToModel ASLToAGL aimPos _unit) call _fnc_toShieldSpace;
-private _plateAxis = -1;
-private _plateValue = 0;
-private _torsoDistance = 0;
+// Where the shot's line enters and leaves the box, as t along source (0) -> hit selection (1)
+private _tEnter = -1e10;
+private _tExit = 1e10;
 for "_axis" from 0 to 2 do {
-    private _below = (_boxMin select _axis) - (_torso select _axis);
-    private _above = (_torso select _axis) - (_boxMax select _axis);
-    if ((_below max _above) > _torsoDistance) then {
-        _torsoDistance = _below max _above;
-        _plateAxis = _axis;
-        _plateValue = [_boxMin select _axis, _boxMax select _axis] select (_below > _above);
+    private _origin1D = _start select _axis;
+    private _delta1D = _delta select _axis;
+    private _min = _boxMin select _axis;
+    private _max = _boxMax select _axis;
+
+    if (abs _delta1D < PARALLEL_EPSILON) then {
+        if (_origin1D < _min || {_origin1D > _max}) then {
+            _tEnter = 1e10; // parallel and outside: never inside
+        };
+    } else {
+        private _t1 = (_min - _origin1D) / _delta1D;
+        private _t2 = (_max - _origin1D) / _delta1D;
+        _tEnter = _tEnter max (_t1 min _t2);
+        _tExit = _tExit min (_t1 max _t2);
     };
 };
 
-private _blocked = if (_plateAxis == -1) then {
-    // Torso inside the box: the shot must pass fully through the box before reaching the selection
-    private _tEnter = 0;
-    private _tExit = 1;
-    private _miss = false;
-    for "_axis" from 0 to 2 do {
-        private _origin1D = _start select _axis;
-        private _delta1D = _delta select _axis;
-        private _min = _boxMin select _axis;
-        private _max = _boxMax select _axis;
-
-        if (abs _delta1D < PARALLEL_EPSILON) then {
-            if (_origin1D < _min || {_origin1D > _max}) then {
-                _miss = true;
-            };
-        } else {
-            private _t1 = (_min - _origin1D) / _delta1D;
-            private _t2 = (_max - _origin1D) / _delta1D;
-            _tEnter = _tEnter max (_t1 min _t2);
-            _tExit = _tExit min (_t1 max _t2);
-        };
-        if (_miss || {_tEnter > _tExit}) exitWith {_miss = true};
-    };
-    !_miss && {_tEnter > 0} && {_tExit < 1}
-} else {
-    // The shot must cross the plate face, within its rectangle, before reaching the selection
-    private _delta1D = _delta select _plateAxis;
-    // A shot parallel to the plate never crosses it (-1 fails the check below)
-    private _t = if (abs _delta1D < PARALLEL_EPSILON) then {-1} else {(_plateValue - (_start select _plateAxis)) / _delta1D};
-    private _crossing = _start vectorAdd (_delta vectorMultiply _t);
-    _t > 0 && {_t < 1} && {
-        [0, 1, 2] findIf {
-            _x != _plateAxis && {(_crossing select _x) < (_boxMin select _x) || {(_crossing select _x) > (_boxMax select _x)}}
-        } == -1
-    }
+// Blocked if the shot enters the box after leaving its source and either passes through it before the selection,
+// or, for a selection inside the box (the box is much thicker than the plate and can contain the head),
+// crosses more of the box before the selection than lies beyond it; a shot from behind barely enters it
+private _blocked = _tEnter <= _tExit && {_tEnter > 0} && {_tEnter < 1} && {
+    _tExit < 1 || {(1 - _tEnter) > (_tExit - 1)}
 };
 
 if (!_blocked) exitWith {
-    TRACE_3("Shield not in the way",_selection,_restPose,_plateAxis);
+    TRACE_4("Shield not in the way",_selection,_restPose,_tEnter,_tExit);
     1
 };
 
