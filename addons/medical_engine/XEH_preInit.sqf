@@ -36,6 +36,11 @@ if (isNil QUOTE(FATAL_SUM_DAMAGE_WEIBULL_K) || isNil QUOTE(FATAL_SUM_DAMAGE_WEIB
 // Cache for armor values of equipped items (vests etc)
 GVAR(armorCache) = createHashMap;
 
+// Cache for bounding boxes of shields worn in the NVG slot
+GVAR(shieldCache) = createHashMap;
+// Cache for the rest pose of the bones rigged shields follow, per unit model
+GVAR(shieldRestCache) = createHashMap;
+
 // Hack for #3168 (units in static weapons do not take any damage):
 // Doing a manual pre-load with a small distance seems to fix the LOD problems
 // with handle damage not returning full results.

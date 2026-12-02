@@ -128,6 +128,13 @@ if (
     0
 };
 
+// NVG-slot shields have no fire geometry; scale direct hits by how far the projectile gets through the plate
+if (_directHit) then {
+    private _shieldFactor = [_unit, _selection, _ammo, _shooter, _instigator, _realDamage] call FUNC(getShieldDamageFactor);
+    _realDamage = _realDamage * _shieldFactor;
+    _newDamage = _newDamage * _shieldFactor;
+};
+
 // Damages are stored for last iteration of the HandleDamage event (_context == 2)
 _unit setVariable [format [QGVAR($%1), _hitPoint], [_realDamage, _newDamage]];
 
