@@ -3,7 +3,7 @@
  * Author: JCalebBR
  * Returns how much of a direct hit gets through a shield worn in the NVG slot.
  * NVG proxies have no fire geometry, so the shot is traced from its source to the hit selection;
- * if the shield's bounding box lies between them, damage is scaled by how far the projectile penetrates the plate.
+ * if the shield's bounding box lies between them, rounds that do not get through the plate do nothing and rounds that do are scaled by their leftover penetration.
  *
  * Arguments:
  * 0: Unit <OBJECT>
@@ -111,7 +111,13 @@ if (_hit <= 0) exitWith {1};
 // Same derivation as medical_damage fnc_woundsHandlerArmorPenetration
 private _impactSpeed = (_realDamage / _hit) * (_typicalSpeed max 1);
 private _penDepth = _penFactor * _impactSpeed; // mm RHA
-private _factor = 0 max (_penDepth / SHIELD_RHA_THICKNESS) min 1;
+
+// Rounds that don't get through the plate do nothing; rounds that do keep the share of penetration left after it
+private _factor = if (_penDepth <= SHIELD_RHA_THICKNESS) then {
+    0
+} else {
+    (_penDepth - SHIELD_RHA_THICKNESS) / _penDepth
+};
 TRACE_5("Shield hit",_selection,_ammo,_impactSpeed,_penDepth,_factor);
 
 _factor // return
