@@ -8,7 +8,7 @@
  * 0: NVG Class <STRING>
  *
  * Return Value:
- * [Box with NVG on, Box with NVG off], each [min, max]; [] if the item is not a shield <ARRAY>
+ * [Box with NVG on, Box with NVG off, Selection names], boxes [min, max] in the model's own coordinates; [] if the item is not a shield <ARRAY>
  *
  * Example:
  * ["NVGoggles"] call ace_medical_engine_fnc_getShieldBounds
@@ -28,6 +28,7 @@ GVAR(shieldCache) getOrDefaultCall [_class, {
 
     if (toLowerANSI getText (_itemConfig >> "IMS_isShield") != "true") exitWith {[]};
 
+    private _selections = [];
     private _fnc_getBox = {
         params ["_model"];
 
@@ -46,6 +47,8 @@ GVAR(shieldCache) getOrDefaultCall [_class, {
 
         // Visual LOD: shield models may have no geometry LODs
         (CLIP_VISUAL boundingBoxReal _object) params ["_min", "_max"];
+        // Rigged shields name the skeleton bone they follow
+        _selections insert [-1, (selectionNames _object) apply {toLowerANSI _x}, true];
         deleteVehicle _object;
 
         if ((_min vectorDistance _max) < MIN_BOX_SIZE) exitWith {[]};
@@ -69,5 +72,5 @@ GVAR(shieldCache) getOrDefaultCall [_class, {
         [] // return
     };
 
-    [_boxOn, _boxOff] // return
+    [_boxOn, _boxOff, _selections] // return
 }, true]

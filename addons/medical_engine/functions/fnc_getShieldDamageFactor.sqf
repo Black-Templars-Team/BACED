@@ -31,7 +31,7 @@
 
 #define NVG_PROXY "proxy:\a3\characters_f\proxies\hmd.001"
 #define FALLBACK_SELECTION "head"
-#define FALLBACK_LOD "Memory"
+#define FALLBACK_LOD "Memory" // also where skeleton bones are found on the live unit
 #define RESOLUTION_LOD 1
 #define PARALLEL_EPSILON 1e-6
 
@@ -59,25 +59,38 @@ private _rayEnd = if (_selection == "") then {
     _unit selectionPosition [_selection, "HitPoints"]
 };
 
-// Shield frame: the NVG proxy (only found in the resolution LOD), or the head memory point,
-// aligned with the unit, if the model has no such proxy
-private _frameSelection = NVG_PROXY;
-private _origin = _unit selectionPosition [NVG_PROXY, RESOLUTION_LOD];
-private _dir = [0, 1, 0];
-private _up = [0, 0, 1];
-if (_origin isEqualTo [0, 0, 0]) then {
-    _frameSelection = FALLBACK_SELECTION;
-    _origin = _unit selectionPosition [FALLBACK_SELECTION, FALLBACK_LOD];
+// Shield frame. A rigged shield is modelled in the character's rest pose and follows one bone:
+// map points from the bone's current pose back to its rest pose, where the box is.
+// Otherwise the shield sits on the NVG proxy (only found in the resolution LOD), or on the head memory point.
+private _restPose = [_unit, _bounds select 2] call FUNC(getShieldRestPose);
+private _framePos = [0, 0, 0];
+private _frameDirUp = [[0, 1, 0], [0, 0, 1]];
+if (_restPose isEqualTo []) then {
+    _framePos = _unit selectionPosition [NVG_PROXY, RESOLUTION_LOD];
+    if (_framePos isEqualTo [0, 0, 0]) then {
+        _framePos = _unit selectionPosition [FALLBACK_SELECTION, FALLBACK_LOD];
+    } else {
+        _frameDirUp = _unit selectionVectorDirAndUp [NVG_PROXY, RESOLUTION_LOD];
+    };
 } else {
-    (_unit selectionVectorDirAndUp [NVG_PROXY, RESOLUTION_LOD]) params ["_proxyDir", "_proxyUp"];
-    _dir = _proxyDir;
-    _up = _proxyUp;
+    private _bone = _restPose select 0;
+    _framePos = _unit selectionPosition [_bone, FALLBACK_LOD];
+    _frameDirUp = _unit selectionVectorDirAndUp [_bone, FALLBACK_LOD];
 };
-private _side = _dir vectorCrossProduct _up;
+_frameDirUp params ["_frameDir", "_frameUp"];
+private _frameSide = _frameDir vectorCrossProduct _frameUp;
 
 private _fnc_toShieldSpace = {
-    private _offset = _this vectorDiff _origin;
-    [_offset vectorDotProduct _side, _offset vectorDotProduct _dir, _offset vectorDotProduct _up]
+    private _offset = _this vectorDiff _framePos;
+    private _local = [_offset vectorDotProduct _frameSide, _offset vectorDotProduct _frameDir, _offset vectorDotProduct _frameUp];
+    if (_restPose isEqualTo []) exitWith {_local};
+
+    _restPose params ["", "_restPos", "_restSide", "_restDir", "_restUp"];
+    _local params ["_localX", "_localY", "_localZ"];
+    _restPos
+        vectorAdd (_restSide vectorMultiply _localX)
+        vectorAdd (_restDir vectorMultiply _localY)
+        vectorAdd (_restUp vectorMultiply _localZ)
 };
 private _start = _rayStart call _fnc_toShieldSpace;
 private _delta = (_rayEnd call _fnc_toShieldSpace) vectorDiff _start;
@@ -108,7 +121,7 @@ for "_axis" from 0 to 2 do {
 // Protected only if the shot passes fully through the shield before reaching the selection;
 // a selection inside the box (e.g. the hand holding it) is not covered
 if (_miss || {_tEnter <= 0} || {_tExit >= 1}) exitWith {
-    TRACE_4("Shield not in the way",_selection,_frameSelection,_tEnter,_tExit);
+    TRACE_4("Shield not in the way",_selection,_restPose,_tEnter,_tExit);
     1
 };
 

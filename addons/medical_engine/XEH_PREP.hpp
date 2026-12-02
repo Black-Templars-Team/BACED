@@ -6,6 +6,7 @@ PREP(getHitpointArmor);
 PREP(getItemArmor);
 PREP(getShieldBounds);
 PREP(getShieldDamageFactor);
+PREP(getShieldRestPose);
 PREP(handleDamage);
 PREP(lockUnconsciousSeat);
 PREP(setStructuralDamage);
