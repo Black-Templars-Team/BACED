@@ -2,7 +2,7 @@
 /*
  * Author: JCalebBR
  * Returns the model-space bounding boxes of a shield worn in the NVG slot.
- * An item is a shield when its CfgWeapons class has IMS_isShield = "true".
+ * An item is a shield when its CfgWeapons class has IMS_isShield = "true"; IMS_shieldBounds[] optionally overrides the box.
  *
  * Arguments:
  * 0: NVG Class <STRING>
@@ -70,6 +70,18 @@ GVAR(shieldCache) getOrDefaultCall [_class, {
     if (_boxOn isEqualTo []) exitWith {
         WARNING_1("Shield %1 has no usable model bounding box, it will not block hits",_class);
         [] // return
+    };
+
+    // Models that carry more than the shield (a narthecium, a cape) have a box far larger than the plate;
+    // IMS_shieldBounds[] = {{minX, minY, minZ}, {maxX, maxY, maxZ}} replaces it, in the same model coordinates
+    private _boundsOverride = getArray (_itemConfig >> "IMS_shieldBounds");
+    if (_boundsOverride isNotEqualTo []) then {
+        if (_boundsOverride isEqualTypeParams [[0, 0, 0], [0, 0, 0]] && {count _boundsOverride == 2}) then {
+            _boxOn = _boundsOverride;
+            _boxOff = _boundsOverride;
+        } else {
+            WARNING_1("Shield %1 has an invalid IMS_shieldBounds, using its model's box",_class);
+        };
     };
 
     [_boxOn, _boxOff, _selections] // return
