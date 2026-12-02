@@ -2,7 +2,7 @@
 /*
  * Author: JCalebBR
  * Returns the model-space bounding boxes of a shield worn in the NVG slot.
- * An item is a shield when its CfgWeapons class has IMS_isShield = "true"; IMS_shieldBounds[] optionally overrides the box.
+ * An item is a shield when its CfgWeapons class has IMS_isShield = "true"; IMS_shieldBounds[] and IMS_shieldBone optionally override the box and the bone it follows.
  *
  * Arguments:
  * 0: NVG Class <STRING>
@@ -82,6 +82,13 @@ GVAR(shieldCache) getOrDefaultCall [_class, {
         } else {
             WARNING_1("Shield %1 has an invalid IMS_shieldBounds, using its model's box",_class);
         };
+    };
+
+    // Models weighted to several bones (shield, narthecium, cape) may list another bone first;
+    // IMS_shieldBone names the one the plate follows
+    private _boneOverride = toLowerANSI getText (_itemConfig >> "IMS_shieldBone");
+    if (_boneOverride != "") then {
+        _selections = [_boneOverride];
     };
 
     [_boxOn, _boxOff, _selections] // return

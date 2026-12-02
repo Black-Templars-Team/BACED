@@ -8,55 +8,55 @@ class CfgWeapons {
     class Narth_BRE_C_T_S;
 
     class Narth_TS: Narth {
-        SHIELD_BOUNDS_BGSHIELD;
+        SHIELD_BGSHIELD;
     };
     class Narth_LE_S: Narth {
-        SHIELD_BOUNDS_BGSHIELD;
+        SHIELD_BGSHIELD;
     };
     class Narth_LE_T_S: Narth {
-        SHIELD_BOUNDS_BGSHIELD;
+        SHIELD_BGSHIELD;
     };
     class Narth_RE_S: Narth {
-        SHIELD_BOUNDS_BGSHIELD;
+        SHIELD_BGSHIELD;
     };
     class Narth_RE_T_S: Narth {
-        SHIELD_BOUNDS_BGSHIELD;
+        SHIELD_BGSHIELD;
     };
 
     class Narth_S_AL: Narth_CTS {
-        SHIELD_BOUNDS_BGSHIELD;
+        SHIELD_BGSHIELD;
     };
     class B_Narth_S_AL: Narth_CTS {
-        SHIELD_BOUNDS_BGSHIELD;
+        SHIELD_BGSHIELD;
     };
     class B_Narth_S: Narth_S {
-        SHIELD_BOUNDS_BGSHIELD;
+        SHIELD_BGSHIELD;
     };
     class B_Narth_TS: Narth_TS {
-        SHIELD_BOUNDS_BGSHIELD;
+        SHIELD_BGSHIELD;
     };
     class Narth_LE_S_AL: Narth_LE_C_T_S {
-        SHIELD_BOUNDS_BGSHIELD;
+        SHIELD_BGSHIELD;
     };
     class Narth_BLE_CTS_AL: Narth_LE_C_T_S {
-        SHIELD_BOUNDS_BGSHIELD;
+        SHIELD_BGSHIELD;
     };
     class Narth_BLE_S: Narth_LE_S {
-        SHIELD_BOUNDS_BGSHIELD;
+        SHIELD_BGSHIELD;
     };
     class Narth_BLE_T_S: Narth_LE_T_S {
-        SHIELD_BOUNDS_BGSHIELD;
+        SHIELD_BGSHIELD;
     };
     class Narth_RE_S_AL: Narth_RE_C_T_S {
-        SHIELD_BOUNDS_BGSHIELD;
+        SHIELD_BGSHIELD;
     };
     class B_Narth_RE_S_AL: Narth_BRE_C_T_S {
-        SHIELD_BOUNDS_BGSHIELD;
+        SHIELD_BGSHIELD;
     };
     class Narth_BRE_S: Narth_RE_S {
-        SHIELD_BOUNDS_BGSHIELD;
+        SHIELD_BGSHIELD;
     };
     class Narth_BRE_T_S: Narth_RE_T_S {
-        SHIELD_BOUNDS_BGSHIELD;
+        SHIELD_BGSHIELD;
     };
 };
