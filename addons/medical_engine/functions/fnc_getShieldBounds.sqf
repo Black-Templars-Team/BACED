@@ -1,0 +1,73 @@
+#include "..\script_component.hpp"
+/*
+ * Author: JCalebBR
+ * Returns the model-space bounding boxes of a shield worn in the NVG slot.
+ * An item is a shield when its CfgWeapons class has IMS_isShield = "true".
+ *
+ * Arguments:
+ * 0: NVG Class <STRING>
+ *
+ * Return Value:
+ * [Box with NVG on, Box with NVG off], each [min, max]; [] if the item is not a shield <ARRAY>
+ *
+ * Example:
+ * ["NVGoggles"] call ace_medical_engine_fnc_getShieldBounds
+ *
+ * Public: No
+ */
+
+// Boxes smaller than this (in metres) mean the model failed to load
+#define MIN_BOX_SIZE 0.01
+#define CLIP_VISUAL 0
+
+params ["_class"];
+
+GVAR(shieldCache) getOrDefaultCall [_class, {
+    TRACE_1("Cache miss",_class);
+    private _itemConfig = configFile >> "CfgWeapons" >> _class;
+
+    if (toLowerANSI getText (_itemConfig >> "IMS_isShield") != "true") exitWith {[]};
+
+    private _fnc_getBox = {
+        params ["_model"];
+
+        if (_model == "") exitWith {[]};
+
+        // createSimpleObject wants the path without a leading backslash and with the extension
+        if (_model select [0, 1] == "\") then {
+            _model = _model select [1];
+        };
+        if (toLowerANSI (_model select [count _model - 4]) != ".p3d") then {
+            _model = _model + ".p3d";
+        };
+
+        private _object = createSimpleObject [_model, [0, 0, 0], true];
+        if (isNull _object) exitWith {[]};
+
+        // Visual LOD: shield models may have no geometry LODs
+        (CLIP_VISUAL boundingBoxReal _object) params ["_min", "_max"];
+        deleteVehicle _object;
+
+        if ((_min vectorDistance _max) < MIN_BOX_SIZE) exitWith {[]};
+
+        [_min, _max] // return
+    };
+
+    private _itemInfo = _itemConfig >> "ItemInfo";
+    private _boxOn = [getText (_itemInfo >> "uniformModel")] call _fnc_getBox;
+    private _boxOff = [getText (_itemInfo >> "modelOff")] call _fnc_getBox;
+
+    if (_boxOn isEqualTo []) then {
+        _boxOn = _boxOff;
+    };
+    if (_boxOff isEqualTo []) then {
+        _boxOff = _boxOn;
+    };
+
+    if (_boxOn isEqualTo []) exitWith {
+        WARNING_1("Shield %1 has no usable model bounding box, it will not block hits",_class);
+        [] // return
+    };
+
+    [_boxOn, _boxOff] // return
+}, true]

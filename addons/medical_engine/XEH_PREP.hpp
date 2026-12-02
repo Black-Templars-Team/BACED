@@ -4,6 +4,8 @@ PREP(damageBodyPart);
 PREP(disableThirdParty);
 PREP(getHitpointArmor);
 PREP(getItemArmor);
+PREP(getShieldBounds);
+PREP(getShieldDamageFactor);
 PREP(handleDamage);
 PREP(lockUnconsciousSeat);
 PREP(setStructuralDamage);
