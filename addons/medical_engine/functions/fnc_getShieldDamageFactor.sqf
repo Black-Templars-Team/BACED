@@ -29,8 +29,9 @@
 #define RHA_PENETRABILITY 15
 #define SHIELD_RHA_THICKNESS (SHIELD_THICKNESS * SHIELD_PENETRABILITY / RHA_PENETRABILITY)
 
-#define NVG_PROXY "proxy:\a3\characters_f\proxies\nvg.001"
+#define NVG_PROXY "proxy:\a3\characters_f\proxies\hmd.001"
 #define FALLBACK_SELECTION "head"
+#define FALLBACK_LOD "Memory"
 #define RESOLUTION_LOD 1
 #define PARALLEL_EPSILON 1e-6
 
@@ -58,14 +59,20 @@ private _rayEnd = if (_selection == "") then {
     _unit selectionPosition [_selection, "HitPoints"]
 };
 
-// Shield frame: the NVG proxy, or the head it is attached to if the model has no such proxy
+// Shield frame: the NVG proxy (only found in the resolution LOD), or the head memory point,
+// aligned with the unit, if the model has no such proxy
 private _frameSelection = NVG_PROXY;
 private _origin = _unit selectionPosition [NVG_PROXY, RESOLUTION_LOD];
+private _dir = [0, 1, 0];
+private _up = [0, 0, 1];
 if (_origin isEqualTo [0, 0, 0]) then {
     _frameSelection = FALLBACK_SELECTION;
-    _origin = _unit selectionPosition [FALLBACK_SELECTION, RESOLUTION_LOD];
+    _origin = _unit selectionPosition [FALLBACK_SELECTION, FALLBACK_LOD];
+} else {
+    (_unit selectionVectorDirAndUp [NVG_PROXY, RESOLUTION_LOD]) params ["_proxyDir", "_proxyUp"];
+    _dir = _proxyDir;
+    _up = _proxyUp;
 };
-(_unit selectionVectorDirAndUp [_frameSelection, RESOLUTION_LOD]) params ["_dir", "_up"];
 private _side = _dir vectorCrossProduct _up;
 
 private _fnc_toShieldSpace = {
