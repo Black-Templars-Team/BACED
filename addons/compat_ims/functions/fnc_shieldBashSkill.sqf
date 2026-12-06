@@ -42,6 +42,14 @@ _unit playActionNow "Disable_Gesture";
 private _damageAllowed = isDamageAllowed _unit;
 _unit allowDamage false;
 
-[_unit] call FUNC(shieldBashCharge);
+private _executed = [_unit] call FUNC(shieldBashCharge);
 
 _unit allowDamage _damageAllowed;
+
+// Back to idle however the bash ended (completed, or interrupted by a hit or reaction), as IMS's hit reactions do;
+// an IMS execution that took over the unit clears these itself when it ends
+if (!_executed) then {
+    _unit setVariable ["canMakeAttack", 0, true];
+    _unit setVariable ["AI_CanTurn", 0, true];
+    _unit setVariable ["actualSwordBlock", 0, true];
+};

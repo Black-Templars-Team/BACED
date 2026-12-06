@@ -13,7 +13,8 @@
  * 2: Tier the charge reached, 1 to 3 <NUMBER>
  *
  * Return Value:
- * The bash connected and the charge stops <BOOL>
+ * BASH_OUTCOME_NONE (passed over), BASH_OUTCOME_STOP (connected, the charge stops)
+ * or BASH_OUTCOME_EXECUTION (connected, an IMS execution takes over the basher) <NUMBER>
  *
  * Example:
  * [player, cursorObject, 2] call baced_compat_ims_fnc_shieldBashHit
@@ -68,11 +69,11 @@ if ([_target] call FUNC(isBashImmune)) exitWith {
     PLAY_SOUND(_unit,selectRandom LEG_HIT_SOUNDS,IMMUNE_SOUND_RADIUS,IMPACT_SOUND_LIFETIME);
     PLAY_SOUND(_unit,"dobi_bones",IMMUNE_SOUND_RADIUS,IMPACT_SOUND_LIFETIME);
     [_unit, IMMUNE_CONCENTRATION_DRAIN, _target] remoteExec ["concentrationToZero", _unit];
-    true // return
+    BASH_OUTCOME_STOP // return
 };
 
 // Other living movesets (animals, creatures) are passed through
-if (!_downed && {!_marine} && {!_infantry}) exitWith {false};
+if (!_downed && {!_marine} && {!_infantry}) exitWith {BASH_OUTCOME_NONE};
 
 // A Space Marine without its melee weapon in hand cannot take the bash; IMS_Melee_Weapons may be missing on older IMS
 if (_marine) then {
@@ -87,13 +88,13 @@ if (_reactionTier < BASH_TIER_EXECUTE) exitWith {
     if (!_downed) then {
         [QGVAR(shieldBashReaction), [_target, _unit, _reactionTier], _target] call CBA_fnc_targetEvent;
     };
-    !_downed // return
+    [BASH_OUTCOME_STOP, BASH_OUTCOME_NONE] select _downed // return
 };
 
 if (_downed) exitWith {
     PLAY_SOUND(_target,selectRandom LEG_HIT_SOUNDS,IMPACT_SOUND_RADIUS,IMPACT_SOUND_LIFETIME);
     _target setDamage 1;
-    true // return
+    BASH_OUTCOME_STOP // return
 };
 
 if (_infantry) exitWith {
@@ -102,10 +103,10 @@ if (_infantry) exitWith {
     private _targetDir = getDir _target;
     [_target, [-DEATH_PUSH_SPEED * sin _targetDir, -DEATH_PUSH_SPEED * cos _targetDir, DEATH_PUSH_LIFT]] remoteExec ["setVelocity", _target];
     _target setDamage 1;
-    true // return
+    BASH_OUTCOME_STOP // return
 };
 
 [_unit, _target] spawn SM_Execution;
 _unit setVelocityModelSpace [0, 0, 0];
 
-true // return
+BASH_OUTCOME_EXECUTION // return

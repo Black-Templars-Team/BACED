@@ -90,10 +90,9 @@ if (!isClass (_moves >> _anim)) exitWith {
 if (_target getVariable [QGVAR(reactionBusy), false]) exitWith {};
 _target setVariable [QGVAR(reactionBusy), true];
 
-// Restored when the reaction ends; the bash breaks the guard, so actualSwordBlock is cleared rather than restored
+// AI features to give back when the reaction ends. The attack flags are reset to idle instead, as IMS's hit reactions do:
+// the bash interrupts whatever the target was doing, so earlier values (e.g. mid-bash) would leave it unable to attack
 private _restore = [
-    _target getVariable ["canMakeAttack", 0],
-    _target getVariable ["AI_CanTurn", 0],
     _target checkAIFeature "MOVE",
     _target checkAIFeature "FSM"
 ];
@@ -163,15 +162,15 @@ if (_anim == SHIELD_BLOCK_ANIM) then {
         };
     };
 
-    if (local _target) then {
-        _restore params ["_canMakeAttack", "_canTurn", "_move", "_fsm"];
-        if (!isPlayer _target) then {
-            if (_move) then {_target enableAI "MOVE"};
-            if (_fsm) then {_target enableAI "FSM"};
-        };
-        _target setVariable ["canMakeAttack", _canMakeAttack, true];
-        _target setVariable ["AI_CanTurn", _canTurn, true];
-        _target setVariable ["actualSwordBlock", 0, true];
-        _target setVariable [QGVAR(reactionBusy), nil];
+    // Also when the target changed owner meanwhile: the public flags can be set from any machine, and
+    // enableAI here clears what disableAI stored on this machine (the new owner never had them disabled)
+    _restore params ["_move", "_fsm"];
+    if (!isPlayer _target) then {
+        if (_move) then {_target enableAI "MOVE"};
+        if (_fsm) then {_target enableAI "FSM"};
     };
+    _target setVariable ["canMakeAttack", 0, true];
+    _target setVariable ["AI_CanTurn", 0, true];
+    _target setVariable ["actualSwordBlock", 0, true];
+    _target setVariable [QGVAR(reactionBusy), nil];
 }, 0, [_target, _anim, _knock, _toward, time, _duration, _restore, false]] call CBA_fnc_addPerFrameHandler;

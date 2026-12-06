@@ -42,3 +42,18 @@
 // IMS's sound radius (m) and lifetime (s) for impact sounds on the target
 #define IMPACT_SOUND_RADIUS 60
 #define IMPACT_SOUND_LIFETIME 5
+
+// What a bash reaching a target did (fnc_shieldBashHit)
+#define BASH_OUTCOME_NONE 0
+#define BASH_OUTCOME_STOP 1
+#define BASH_OUTCOME_EXECUTION 2 // an IMS execution took over the basher
+
+// R12 tuning: a full charge covers CHARGE_FULL_DISTANCE m; tier 2 from TIER_2_AT and tier 3 from TIER_3_AT of it
+#define CHARGE_FULL_DISTANCE 12.3
+#define TIER_2_AT 0.35
+#define TIER_3_AT 0.85
+// Reach of the contact box ahead of the basher (m)
+#define CONTACT_REACH 1.8
+
+// Distance the charge has covered along its direction (m)
+#define CHARGE_TRAVEL(unit,startPos,forward) ((((getPosASL unit) vectorDiff (startPos)) vectorDotProduct (forward)) max 0)

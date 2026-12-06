@@ -10,10 +10,10 @@
  * 0: Unit doing the bash <OBJECT>
  *
  * Return Value:
- * None
+ * An IMS execution took over the basher (it then manages the attack flags) <BOOL>
  *
  * Example:
- * [player] spawn baced_compat_ims_fnc_shieldBashCharge
+ * [player] spawn baced_compat_ims_fnc_shieldBashCharge // must be scheduled
  *
  * Public: No
  */
@@ -23,11 +23,6 @@
 #define RAISE_TIME 0.35
 #define SLAM_TIME 0.2
 #define BRACE_TIME 0.6
-
-// R12 tuning: a full charge covers CHARGE_FULL_DISTANCE m; tier 2 from TIER_2_AT and tier 3 from TIER_3_AT of it
-#define CHARGE_FULL_DISTANCE 12.3
-#define TIER_2_AT 0.35
-#define TIER_3_AT 0.85
 
 // Speed profile (s, m/s): accelerate, cruise, brake to a stop by CHARGE_END
 #define CHARGE_TOP_SPEED 39
@@ -39,15 +34,6 @@
 #define CHARGE_STEP_SHORT 0.1
 #define CHARGE_STEP_LONG 0.2
 #define HOP_SPEED 1.7
-
-// Contact box ahead of the basher (m)
-#define CONTACT_REACH 1.8
-#define CONTACT_LATE_EXTRA 0.05 // tier 3 only, does not change tier or duration
-#define CONTACT_HALF_WIDTH 0.8
-#define CONTACT_BEHIND 0.15
-#define CONTACT_HEIGHT 1.2
-#define SCAN_RADIUS 4
-#define NO_CONTACT 1e6
 
 // Braking toward a target: within APPROACH_BRAKE_DISTANCE m, reach contact over APPROACH_BRAKE_TIME s, never slower than APPROACH_MIN_SPEED m/s
 #define APPROACH_BRAKE_DISTANCE 4
@@ -72,102 +58,55 @@
 #define SLAM_SOUND_RADIUS 90
 #define SLAM_SOUND_LIFETIME 10
 
-// Moves of units dodging, rolling or in a creature fight, which the bash passes over (lowercase, compared with in)
-#define DODGE_STATES ["star_wars_fight_dodge_left", "star_wars_fight_dodge_right", "star_wars_kaatirs_idle", "star_wars_kaatirs_runf", "starwars_landroll", "starwars_landroll_b", "star_wars_kaatirs_dodge"]
-
 params ["_unit"];
 
 PLAY_SOUND(_unit,"thunderHammer_Draw",SKILL_SOUND_RADIUS,SKILL_SOUND_LIFETIME);
 sleep DRAW_TIME;
-if (SKILL_INACTIVE(_unit)) exitWith {};
+if (SKILL_INACTIVE(_unit)) exitWith {false};
 
 PLAY_SOUND(_unit,"leg_soundeffect",RAISE_SOUND_RADIUS,SKILL_SOUND_LIFETIME);
 sleep RAISE_TIME;
-if (SKILL_INACTIVE(_unit)) exitWith {};
+if (SKILL_INACTIVE(_unit)) exitWith {false};
 
 PLAY_SOUND(_unit,selectRandom SHIELD_HIT_SOUNDS,SKILL_SOUND_RADIUS,SKILL_SOUND_LIFETIME);
 [QGVAR(shieldBashEffects), [_unit]] call CBA_fnc_globalEvent;
 sleep SLAM_TIME;
-if (SKILL_INACTIVE(_unit)) exitWith {};
+if (SKILL_INACTIVE(_unit)) exitWith {false};
 
 PLAY_SOUND(_unit,"shield_skill",SLAM_SOUND_RADIUS,SLAM_SOUND_LIFETIME);
 sleep BRACE_TIME;
-if (SKILL_INACTIVE(_unit)) exitWith {};
+if (SKILL_INACTIVE(_unit)) exitWith {false};
 
 private _crack = createVehicle ["Land_RoadCrack_01_4x4_F", [0, 0, 0], [], 0, "CAN_COLLIDE"];
 _crack attachTo [_unit, [-0.15, 1.6, 0]];
 detach _crack;
 _unit setVariable ["AI_CanTurn", 1];
 
-private _chargeStart = time;
+// Charge state, passed to the helpers and fnc_shieldBashScan
 private _chargeDir = getDir _unit;
-private _startPos = getPosASL _unit;
-private _forward = [sin _chargeDir, cos _chargeDir, 0];
-private _sideways = [cos _chargeDir, -sin _chargeDir, 0];
-private _hitTargets = [];
-private _chargeCancelled = false;
-private _bashImpact = false;
+private _charge = createHashMapFromArray [
+    ["unit", _unit],
+    ["start", time],
+    ["dir", _chargeDir],
+    ["startPos", getPosASL _unit],
+    ["forward", [sin _chargeDir, cos _chargeDir, 0]],
+    ["sideways", [cos _chargeDir, -sin _chargeDir, 0]],
+    ["hitTargets", []],
+    ["impact", false],
+    ["cancelled", false],
+    ["executed", false]
+];
 
-private _fnc_stop = {
-    _bashImpact = true;
-    _chargeCancelled = true;
-    _unit setVelocity [0, 0, (velocity _unit) select 2];
-};
-
-private _fnc_travel = {
-    ((getPosASL _unit vectorDiff _startPos) vectorDotProduct _forward) max 0
-};
-
-// Hits the first eligible target inside the contact box; returns the distance ahead to the nearest target in line
-private _fnc_scanContact = {
-    if (_bashImpact || {!alive _unit} || {!local _unit} || {!simulationEnabled _unit} || {SKILL_INACTIVE(_unit)}) exitWith {NO_CONTACT};
-
-    private _origin = getPosASL _unit;
-    private _travel = call _fnc_travel;
-    private _lateTier = _travel >= CHARGE_FULL_DISTANCE * TIER_3_AT;
-    private _reach = CONTACT_REACH + ([0, CONTACT_LATE_EXTRA] select _lateTier);
-    private _bashTier = 1 + parseNumber (_travel >= CHARGE_FULL_DISTANCE * TIER_2_AT) + parseNumber _lateTier;
-    private _approach = NO_CONTACT;
-
-    {
-        if (
-            !_bashImpact
-            && {alive _x}
-            && {_x != _unit}
-            && {isNil {_x getVariable "IMS_IsUnitInvicibleScripted"}}
-            && {!(_x in _hitTargets)}
-            && {[_unit, _x] call FUNC(isHostile)}
-            && {!((toLowerANSI animationState _x) in DODGE_STATES)}
-        ) then {
-            private _delta = (getPosASL _x) vectorDiff _origin;
-            private _ahead = _delta vectorDotProduct _forward;
-            if (
-                _ahead >= -CONTACT_BEHIND
-                && {abs (_delta vectorDotProduct _sideways) <= CONTACT_HALF_WIDTH}
-                && {abs (_delta select 2) <= CONTACT_HEIGHT}
-                && {!lineIntersects [eyePos _unit, eyePos _x, _unit, _x]}
-            ) then {
-                _approach = _approach min _ahead;
-                if (_ahead <= _reach) then {
-                    _hitTargets pushBack _x;
-                    if ([_unit, _x, _bashTier] call FUNC(shieldBashHit)) then {
-                        call _fnc_stop;
-                    };
-                };
-            };
-        };
-    } forEach (nearestObjects [_unit, ["Man"], SCAN_RADIUS]);
-
-    _approach // return
-};
-
-// Drives the charge for _this seconds
+// Drives the charge for a duration, scanning for contact every tick
 private _fnc_chargeFor = {
-    private _deadline = time + _this;
+    params ["_charge", "_duration"];
+    private _unit = _charge get "unit";
+    private _chargeDir = _charge get "dir";
+    private _deadline = time + _duration;
     while {time < _deadline} do {
-        private _approach = call _fnc_scanContact;
-        if (local _unit && {!_chargeCancelled} && {alive _unit} && {simulationEnabled _unit} && {SKILL_ACTIVE(_unit)}) then {
-            private _elapsed = (time - _chargeStart) max 0;
+        private _approach = [_charge] call FUNC(shieldBashScan);
+        if (local _unit && {!(_charge get "cancelled")} && {alive _unit} && {simulationEnabled _unit} && {SKILL_ACTIVE(_unit)}) then {
+            private _elapsed = (time - (_charge get "start")) max 0;
             // Smoothstep over the accelerate, cruise and brake phases
             private _ramp = (((_elapsed / CHARGE_ACCELERATION) min 1) min (((CHARGE_END - _elapsed) / CHARGE_BRAKING) max 0)) max 0;
             private _speed = CHARGE_TOP_SPEED * _ramp * _ramp * (3 - 2 * _ramp);
@@ -175,7 +114,7 @@ private _fnc_chargeFor = {
                 _speed = _speed min (((_approach - CONTACT_REACH) / APPROACH_BRAKE_TIME) max APPROACH_MIN_SPEED);
             };
             if (
-                (call _fnc_travel) >= CHARGE_FULL_DISTANCE * TIER_3_AT
+                CHARGE_TRAVEL(_unit,_charge get "startPos",_charge get "forward") >= CHARGE_FULL_DISTANCE * TIER_3_AT
                 && {_approach > CONTACT_REACH}
                 && {_approach <= CONTACT_REACH + LATE_FINISH_WINDOW}
                 && {_elapsed < CHARGE_END}
@@ -184,7 +123,7 @@ private _fnc_chargeFor = {
             };
             _unit setVelocity [_speed * sin _chargeDir, _speed * cos _chargeDir, (velocity _unit) select 2];
         };
-        if (_bashImpact && {local _unit} && {alive _unit} && {SKILL_ACTIVE(_unit)}) then {
+        if (_charge get "impact" && {local _unit} && {alive _unit} && {SKILL_ACTIVE(_unit)}) then {
             _unit setVelocity [0, 0, (velocity _unit) select 2];
         };
         sleep CHARGE_TICK;
@@ -194,23 +133,24 @@ private _fnc_chargeFor = {
 _unit setVelocity [0, 0, HOP_SPEED];
 PLAY_SOUND(_unit,"leg_punch",SKILL_SOUND_RADIUS,SKILL_SOUND_LIFETIME);
 
-CHARGE_STEP_SHORT call _fnc_chargeFor;
-call _fnc_scanContact;
-if (SKILL_INACTIVE(_unit)) exitWith {};
-CHARGE_STEP_LONG call _fnc_chargeFor;
-if (SKILL_INACTIVE(_unit)) exitWith {};
-CHARGE_STEP_LONG call _fnc_chargeFor;
-if (SKILL_INACTIVE(_unit)) exitWith {};
-CHARGE_STEP_SHORT call _fnc_chargeFor;
-call _fnc_scanContact;
-if (SKILL_INACTIVE(_unit)) exitWith {};
+[_charge, CHARGE_STEP_SHORT] call _fnc_chargeFor;
+[_charge] call FUNC(shieldBashScan);
+if (SKILL_INACTIVE(_unit)) exitWith {_charge get "executed"};
+[_charge, CHARGE_STEP_LONG] call _fnc_chargeFor;
+if (SKILL_INACTIVE(_unit)) exitWith {_charge get "executed"};
+[_charge, CHARGE_STEP_LONG] call _fnc_chargeFor;
+if (SKILL_INACTIVE(_unit)) exitWith {_charge get "executed"};
+[_charge, CHARGE_STEP_SHORT] call _fnc_chargeFor;
+[_charge] call FUNC(shieldBashScan);
+if (SKILL_INACTIVE(_unit)) exitWith {_charge get "executed"};
 
-_chargeCancelled = true;
+_charge set ["cancelled", true];
 _unit setVelocityModelSpace [0, 0, 0];
 
 // AI melee Space Marines the charge missed roll away from it
+private _hitTargets = _charge get "hitTargets";
 private _meleeWeapons = missionNamespace getVariable ["IMS_Melee_Weapons", []];
-if (!_bashImpact && {_meleeWeapons isEqualType []}) then {
+if (!(_charge get "impact") && {_meleeWeapons isEqualType []}) then {
     {
         if (
             !(_x in _hitTargets)
@@ -232,13 +172,12 @@ if (!_bashImpact && {_meleeWeapons isEqualType []}) then {
 };
 
 sleep RECOVER_DELAY;
-if (SKILL_INACTIVE(_unit)) exitWith {};
+if (SKILL_INACTIVE(_unit)) exitWith {_charge get "executed"};
 [_unit, "melee_armed_idle"] remoteExec ["playMoveNow", 0];
 sleep IDLE_DELAY;
 
 if (animationState _unit == "melee_armed_idle") then {
     [_unit, "melee_armed_idle"] remoteExec ["switchMove", 0];
-    _unit setVariable ["canMakeAttack", 0];
-    _unit setVariable ["AI_CanTurn", 0];
-    _unit setVariable ["actualSwordBlock", 0, true];
 };
+
+_charge get "executed" // return
