@@ -1,0 +1,39 @@
+#include "..\script_component.hpp"
+/*
+ * Author: WebKnight, singularmeese
+ * Shield bash skill of IMS Space Marines. Replaces IMS's SM_Skill_Shield (see XEH_postInit).
+ * Scheduled: IMS starts SM_Skill_Shield with spawn, and the charge's sleeps follow the SM_SKILL_Shield animation.
+ *
+ * Arguments:
+ * Unit doing the bash, passed as _this the way IMS calls it <OBJECT>
+ *
+ * Return Value:
+ * None
+ *
+ * Example:
+ * player spawn baced_compat_ims_fnc_shieldBashSkill
+ *
+ * Public: No
+ */
+
+#define SKILL_COOLDOWN 30
+
+private _unit = _this;
+
+if (!local _unit || {!alive _unit} || {!simulationEnabled _unit}) exitWith {};
+if (!isNil {_unit getVariable "SM_CanUseSkill"}) exitWith {};
+if ((_unit getVariable ["canMakeAttack", 0]) != 0 || {SKILL_ACTIVE(_unit)}) exitWith {};
+
+_unit setVariable ["SM_CanUseSkill", 1];
+[{
+    _this setVariable ["SM_CanUseSkill", nil];
+    systemChat LLSTRING(SkillReady);
+}, _unit, SKILL_COOLDOWN] call CBA_fnc_waitAndExecute;
+
+_unit setVariable ["canMakeAttack", 1];
+_unit setVariable ["actualSwordBlock", 1, true];
+[_unit, SKILL_ANIM] remoteExec ["switchMove", 0];
+_unit playActionNow "Disable_Gesture";
+_unit allowDamage false;
+
+[_unit] call FUNC(shieldBashCharge);

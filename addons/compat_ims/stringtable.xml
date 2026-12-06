@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project name="BACED">
+    <Package name="compat_ims">
+        <Key ID="STR_BACED_compat_ims_SkillReady">
+            <English>You are able to use skill once again</English>
+        </Key>
+    </Package>
+</Project>
