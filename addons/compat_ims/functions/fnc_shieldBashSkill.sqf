@@ -27,13 +27,21 @@ if ((_unit getVariable ["canMakeAttack", 0]) != 0 || {SKILL_ACTIVE(_unit)}) exit
 _unit setVariable ["SM_CanUseSkill", 1];
 [{
     _this setVariable ["SM_CanUseSkill", nil];
-    systemChat LLSTRING(SkillReady);
+    if (isPlayer _this) then {
+        systemChat LLSTRING(SkillReady);
+    };
 }, _unit, SKILL_COOLDOWN] call CBA_fnc_waitAndExecute;
 
 _unit setVariable ["canMakeAttack", 1];
 _unit setVariable ["actualSwordBlock", 1, true];
 [_unit, SKILL_ANIM] remoteExec ["switchMove", 0];
 _unit playActionNow "Disable_Gesture";
+
+// The unit is invulnerable during the bash, as in IMS. IMS never turns damage back on afterwards,
+// which under ACE left the unit immune to everything until its next melee action; restore what it had.
+private _damageAllowed = isDamageAllowed _unit;
 _unit allowDamage false;
 
 [_unit] call FUNC(shieldBashCharge);
+
+_unit allowDamage _damageAllowed;
