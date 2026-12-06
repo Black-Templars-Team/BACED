@@ -5,6 +5,7 @@
  * The shield is held while the unit has its handgun-slot weapon out (where IMS puts melee weapons),
  * or a primary weapon made to be used with a shield: its displayName ends in "(Shield)",
  * or its handAnim is the 30k pistol-and-shield pose. Other primaries, launchers and empty hands lower the shield.
+ * A grenade or explosive selected (Throw/Put) keeps the shield up.
  *
  * Arguments:
  * 0: Unit <OBJECT>
@@ -29,6 +30,7 @@ private _weapon = currentWeapon _unit;
 
 if (_weapon == "") exitWith {false};
 if (_weapon == handgunWeapon _unit) exitWith {true};
+if (_weapon in HELD_ITEM_WEAPONS) exitWith {true};
 if (_weapon != primaryWeapon _unit) exitWith {false};
 
 GVAR(shieldWeaponCache) getOrDefaultCall [_weapon, {
