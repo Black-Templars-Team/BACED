@@ -32,6 +32,7 @@
 #define FALLBACK_SELECTION "head"
 #define FALLBACK_LOD "Memory" // also where skeleton bones are found on the live unit
 #define PARALLEL_EPSILON 1e-6
+#define RAY_T_LIMIT 1e10 // stands in for an unbounded ray parameter in the box test
 
 params ["_unit", "_selection", "_ammo", "_shooter", "_instigator", "_realDamage"];
 
@@ -99,8 +100,8 @@ private _start = _rayStart call _fnc_toShieldSpace;
 private _delta = (_rayEnd call _fnc_toShieldSpace) vectorDiff _start;
 
 // Where the shot's line enters and leaves the box, as t along source (0) -> hit selection (1)
-private _tEnter = -1e10;
-private _tExit = 1e10;
+private _tEnter = -RAY_T_LIMIT;
+private _tExit = RAY_T_LIMIT;
 for "_axis" from 0 to 2 do {
     private _origin1D = _start select _axis;
     private _delta1D = _delta select _axis;
@@ -109,7 +110,7 @@ for "_axis" from 0 to 2 do {
 
     if (abs _delta1D < PARALLEL_EPSILON) then {
         if (_origin1D < _min || {_origin1D > _max}) then {
-            _tEnter = 1e10; // parallel and outside: never inside
+            _tEnter = RAY_T_LIMIT; // parallel and outside: never inside
         };
     } else {
         private _t1 = (_min - _origin1D) / _delta1D;
