@@ -14,3 +14,7 @@
 #endif
 
 #include "\z\baced\addons\main\script_macros.hpp"
+
+// NVG proxy of the character models, found in the resolution LOD; shields are worn on it
+#define NVG_PROXY "proxy:\a3\characters_f\proxies\hmd.001"
+#define RESOLUTION_LOD 1

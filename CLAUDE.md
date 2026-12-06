@@ -19,6 +19,7 @@ When editing an **override** of an ACE function (`addons/<addon>/ace_<component>
 
 - Override an ACE function: `python3 tools/ace_override.py add <component> <function>`; never hand-copy files or whole ACE addons. Remove with `remove`, check drift after syncing `master` with `check`.
 - Override files compile with ACE's macros: `GVAR`, `FUNC`, `EFUNC`, `QPATHTOF` there refer to **ACE** (`ace_<component>_...`). Don't rewrite them to BACED names.
+- Override files reach BACED's own functions with `BACEDFUNC(module,func)` / `QBACEDFUNC` (`addons/main/script_override.hpp`), since `FUNC` there means ACE.
 - BACED's own code (outside `ace_*` folders) uses BACED's macros: `GVAR(x)` -> `baced_<component>_x`, `FUNC(x)` -> `baced_<component>_fnc_x`. Reach ACE with `ACEGVAR(module,var)` / `ACEFUNC(module,func)` (and the `Q` variants), not hard-coded strings.
 - Config changes to ACE classes go in the BACED addon's config (that addon's `requiredAddons` must include the ACE addon being patched).
 - Stringtable keys for BACED: `STR_BACED_<component>_<name>`.
