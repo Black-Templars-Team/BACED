@@ -6,3 +6,8 @@
 
 // Registers BACED's copy of an ACE function under ACE's function name, e.g. ace_medical_treatment_fnc_canBandage
 #define OVERRIDE(fncName) [QUOTE(OVERRIDE_PATH\functions\DOUBLES(fnc,fncName).sqf), QFUNC(fncName)] call CBA_fnc_compileFunction
+
+// Shorthands for BACED's own functions, since FUNC/EFUNC in override files refer to ACE,
+// e.g. BACEDFUNC(medical,getShieldDamageFactor) -> baced_medical_fnc_getShieldDamageFactor
+#define BACEDFUNC(module,func) TRIPLES(DOUBLES(baced,module),fnc,func)
+#define QBACEDFUNC(module,func) QUOTE(BACEDFUNC(module,func))
