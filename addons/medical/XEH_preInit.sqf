@@ -8,5 +8,7 @@ ADDON = false;
 GVAR(shieldCache) = createHashMap;
 // Cache for the rest pose of the bones rigged shields follow, per unit model
 GVAR(shieldRestCache) = createHashMap;
+// Cache of primary weapons a shield can be held with
+GVAR(shieldWeaponCache) = createHashMap;
 
 ADDON = true;

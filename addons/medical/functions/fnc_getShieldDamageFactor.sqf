@@ -2,6 +2,7 @@
 /*
  * Author: JCalebBR
  * Returns how much of a direct hit gets through a shield worn in the NVG slot.
+ * The shield only counts while held (see fnc_isShieldWeaponReady).
  * NVG proxies have no fire geometry, so the shot is traced from its source to the hit selection;
  * if the shield's bounding box lies between them, rounds that do not get through the plate do nothing and rounds that do are scaled by their leftover penetration.
  *
@@ -42,6 +43,9 @@ if (_nvg == "") exitWith {1};
 
 private _bounds = [_nvg] call FUNC(getShieldBounds);
 if (_bounds isEqualTo []) exitWith {1};
+
+// The shield only blocks while it is held: a shield weapon or the melee weapon in hand
+if !([_unit] call FUNC(isShieldWeaponReady)) exitWith {1};
 
 // Index 1 is the box of the model shown while the NVG is off
 (_bounds select (currentVisionMode _unit == 0)) params ["_boxMin", "_boxMax"];
