@@ -130,14 +130,17 @@ if (
 };
 
 // NVG-slot shields have no fire geometry; scale direct hits by how far the projectile gets through the plate
-if (_directHit) then {
-    private _shieldFactor = [_unit, _selection, _ammo, _shooter, _instigator, _realDamage] call BACEDFUNC(medical,getShieldDamageFactor);
-    _realDamage = _realDamage * _shieldFactor;
-    _newDamage = _newDamage * _shieldFactor;
+private _shieldFactor = if (_directHit) then {
+    [_unit, _selection, _ammo, _shooter, _instigator, _realDamage] call BACEDFUNC(medical,getShieldDamageFactor)
+} else {
+    1
 };
+_realDamage = _realDamage * _shieldFactor;
+_newDamage = _newDamage * _shieldFactor;
 
 // Damages are stored for last iteration of the HandleDamage event (_context == 2)
-_unit setVariable [format [QGVAR($%1), _hitPoint], [_realDamage, _newDamage]];
+// The shield factor is kept with them: woundsHandlerArmorPenetration recomputes damage from the ammo's hit and must reapply it
+_unit setVariable [format [QGVAR($%1), _hitPoint], [_realDamage, _newDamage, _shieldFactor]];
 
 // Ref https://community.bistudio.com/wiki/Arma_3:_Event_Handlers#HandleDamage
 // Context 2 means this is the last iteration of HandleDamage, so figure out which hitpoint took the most real damage and send wound event
@@ -190,6 +193,20 @@ if (_context == 2) then {
 
     _allDamages sort false;
     _allDamages = _allDamages apply {[_x select 2, _x select 3, _x select 0]};
+
+    // Each body part's shield factor, from the hitpoint that won it above, goes to the wound handlers as a 4th element
+    private _shieldFactors = createHashMapFromArray [
+        ["Head", _damageHead param [2, 1]],
+        ["Body", _damageBody param [2, 1]],
+        ["LeftArm", _damageLeftArm param [2, 1]],
+        ["RightArm", _damageRightArm param [2, 1]],
+        ["LeftLeg", _damageLeftLeg param [2, 1]],
+        ["RightLeg", _damageRightLeg param [2, 1]],
+        ["#structural", _damageStructural param [2, 1]]
+    ];
+    {
+        _x pushBack (_shieldFactors get (_x select 1));
+    } forEach _allDamages;
 
     // Environmental damage sources all have empty ammo string
     // No explicit source given, we infer from differences between them

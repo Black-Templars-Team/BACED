@@ -45,7 +45,12 @@ if (_bounds isEqualTo []) exitWith {1};
 // Index 1 is the box of the model shown while the NVG is off
 (_bounds select (currentVisionMode _unit == 0)) params ["_boxMin", "_boxMax"];
 
-private _source = [_instigator, _shooter] select (isNull _instigator);
+// The instigator's eyes stand in for the muzzle: on foot, and as crew, where sights sit by the gun (a vehicle's aimPos is near its middle).
+// A shooter the instigator is not in (a UAV fired by its operator) is traced from the shooter instead.
+private _useInstigator = !isNull _instigator && {
+    isNull _shooter || {_shooter == _instigator} || {objectParent _instigator == _shooter}
+};
+private _source = [_shooter, _instigator] select _useInstigator;
 if (isNull _source || {_source == _unit}) exitWith {1};
 
 // Everything below is in the unit's model space (simulation, not visual, to match selectionPosition)
