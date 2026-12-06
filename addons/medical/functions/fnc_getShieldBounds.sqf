@@ -2,7 +2,7 @@
 /*
  * Author: JCalebBR
  * Returns the model-space bounding boxes of a shield worn in the NVG slot.
- * An item is a shield when its CfgWeapons class has IMS_isShield = "true"; IMS_shieldBounds[] and IMS_shieldBone optionally override the box and the bone it follows.
+ * Shields are recognised by fnc_isShield; IMS_shieldBounds[] and IMS_shieldBone optionally override the box and the bone it follows.
  *
  * Arguments:
  * 0: NVG Class <STRING>
@@ -26,7 +26,7 @@ GVAR(shieldCache) getOrDefaultCall [_class, {
     TRACE_1("Cache miss",_class);
     private _itemConfig = configFile >> "CfgWeapons" >> _class;
 
-    if (toLowerANSI getText (_itemConfig >> "IMS_isShield") != "true") exitWith {[]};
+    if !([_class] call FUNC(isShield)) exitWith {[]};
 
     private _selections = [];
     private _fnc_getBox = {

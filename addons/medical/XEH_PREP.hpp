@@ -3,4 +3,5 @@
 PREP(getShieldBounds);
 PREP(getShieldDamageFactor);
 PREP(getShieldRestPose);
+PREP(isShield);
 PREP(isShieldWeaponReady);
